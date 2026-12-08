@@ -2205,7 +2205,7 @@ mod tests {
             ("pluginPresets", json!({"channel":"Scratch","slot":0,"plugin":"Phase Meter","expected_instance":"12345678-1234-1234-1234-123456789ABC","action":"list"})),
             ("pluginAction", json!({"channel":"Scratch","slot":0,"plugin":"Phase Meter","expected_instance":"12345678-1234-1234-1234-123456789ABC","action":"reset_meter_hold"})),
             ("fabfilterPresetApply", json!({"product":"Pro-Q 4","index":0,"expected_catalog":"0".repeat(64),"channel":"Scratch","slot":0,"expected_instance":"12345678-1234-1234-1234-123456789ABC"})),
-            ("serum2PresetApply", json!({"target":{"variant":"instrument","track":"Scratch"},"path":"/private/fixture.vstpreset",
+            ("serum2PresetApply", json!({"target":{"variant":"instrument","track":"Scratch"},"path":std::env::temp_dir().join("fixture.vstpreset"),
                 "expected_instance":"12345678-1234-1234-1234-123456789ABC","expected_sha256":"0".repeat(64)})),
             ("pedalboardSlotSwap", json!({"channel":"Scratch","slot":0,"expected_instance":"12345678-1234-1234-1234-123456789ABC",
                 "first_slot":1,"second_slot":2,"expected_first_model":"Compressor","expected_second_model":"Reverb"})),

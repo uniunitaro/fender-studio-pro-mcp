@@ -4,7 +4,7 @@
 
 <h2 align="center">What is this?</h2>
 <p align="center">Control Fender Studio Pro from an MCP-compatible AI client.<br>
-Experimental · Live-tested on Studio Pro 8.1.1 (Build 113103) on Apple Silicon Macs</p>
+Experimental · MIDI editing tested on Windows x64 with Studio Pro 8.2.1 · Plugin workflows tested on Apple Silicon with Studio Pro 8.1.1</p>
 
 <p align="center"><a href="https://dev-universe.github.io/fender-studio-pro-mcp/">Project website</a></p>
 
@@ -21,7 +21,24 @@ Experimental · Live-tested on Studio Pro 8.1.1 (Build 113103) on Apple Silicon 
 
 You need Fender Studio Pro, Rust 1.88 or later with Cargo, and an MCP client that supports local stdio servers.
 
-### 1. Build and install the bridge
+### Windows MIDI setup
+
+1. In loopMIDI, create a dedicated port named `fender-studio-pro-mcp` and leave loopMIDI running.
+2. Quit Studio Pro. From this checkout, run the following in PowerShell.
+
+   ```powershell
+   cargo build --locked --release
+   .\target\release\fender-studio-pro-mcp.exe install
+   ```
+
+3. Open Studio Pro. Under **External Devices**, add **fender-studio-pro-mcp → Fender MCP Bridge**. Choose the new port under **Receive From** and leave **Send To** empty.
+4. Open a scratch song. Run `.\target\release\fender-studio-pro-mcp.exe doctor --live` and check both `installation_current` and `live_verified`. Configure your MCP client to run the absolute path to the executable with the argument `serve`.
+
+The default Studio Pro profile is `%APPDATA%\Fender\Studio Pro 8`. The Windows integration uses the JavaScript control surface and EditTasks. The optional native add-on requires Apple Silicon. See the [Windows MIDI test record](docs/evidence/windows-midi-8.2.1.md).
+
+### macOS
+
+#### 1. Build and install the bridge
 
 The installer uses `~/Library/Application Support/Fender/Studio Pro 8` by default. For a custom profile, pass `--profile /path/to/profile` with each install and connection command. Add it to the client's `serve` arguments too.
 
@@ -34,7 +51,7 @@ cargo build --locked --release
 ./target/release/fender-studio-pro-mcp install
 ```
 
-### 2. Set up the control surface
+#### 2. Set up the control surface
 
 Start the virtual MIDI source. Leave this command running until the control surface is configured.
 
@@ -53,7 +70,7 @@ When the command reports `"ready": true`, open Studio Pro. In **External Devices
 
 Open a named scratch song with playback and recording stopped. An open song is required for the verified connection path.
 
-### 3. Verify the connection and start your client
+#### 3. Verify the connection and start your client
 
 Stop `hold` with Ctrl+C, then run the live diagnostic.
 
@@ -191,7 +208,7 @@ These commands run without connecting to Studio Pro.
 
 A live run checked 60 built-in plugin classes. Of those, 59 passed a representative parameter or graph edit with readback and restoration. Phase Meter passed an insert-slot bypass check. [Built-in plugin matrix](docs/BUILTIN_PLUGINS.md)
 
-The workflow matrix tracks state readback, Save and reopen, events, and signal checks on Studio Pro 8.1.1. Live DAW integration has been tested on Apple Silicon Macs. Windows, Intel Mac, and Linux remain unverified. [Current workflow verification](docs/BUILTIN_PLUGINS.md#current-workflow-verification) · [Live validation report](docs/VALIDATION.md) · [Plugin-state validation](docs/PLUGIN_STATE_VALIDATION.md)
+The workflow matrix tracks state readback, Save and reopen, events, and signal checks on Studio Pro 8.1.1. Live DAW integration has been tested on Apple Silicon Macs. The Windows MIDI test is recorded separately above. Intel Mac and Linux remain unverified. [Current workflow verification](docs/BUILTIN_PLUGINS.md#current-workflow-verification) · [Live validation report](docs/VALIDATION.md) · [Plugin-state validation](docs/PLUGIN_STATE_VALIDATION.md)
 
 The detailed notes include run outcomes, remaining gaps, and links to evidence. [Built-in plugin experiment notes](docs/BUILTIN_PLUGIN_EXPERIMENTS.md)
 

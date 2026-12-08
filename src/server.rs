@@ -1200,7 +1200,7 @@ mod tests {
         let args = json!({
             "target":{"variant":"fx","channel":"FX Return","slot":15},
             "expected_instance":"DF52AB13-A21E-4EDA-855C-CA68851BACA2",
-            "path":"/private/fixture.vstpreset",
+            "path":std::env::temp_dir().join("fixture.vstpreset"),
             "expected_sha256":"a".repeat(64),
         });
         let operation = Operation::from_parts(spec.operation.unwrap(), args.clone()).unwrap();

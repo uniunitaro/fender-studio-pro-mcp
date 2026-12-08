@@ -207,7 +207,7 @@ fn planned_files(config: &Config) -> Result<BTreeMap<PathBuf, Vec<u8>>, Operatio
         device.join("McpDocumentContext.js"),
         document_context.contents().to_vec(),
     );
-    let host_config = json!({"mailbox": file_url(&config.mailbox()), "allowEval": false});
+    let host_config = json!({"mailbox": file_url(&config.mailbox())?, "allowEval": false});
     files.insert(
         device.join("BridgeConfig.js"),
         format!("var BridgeConfig = {host_config};\n").into_bytes(),
@@ -228,8 +228,32 @@ fn planned_files(config: &Config) -> Result<BTreeMap<PathBuf, Vec<u8>>, Operatio
     Ok(files)
 }
 
-fn file_url(path: &Path) -> String {
-    format!("file://{}/", path.to_string_lossy().trim_end_matches('/'))
+fn file_url(path: &Path) -> Result<String, OperationError> {
+    let absolute = std::path::absolute(path).map_err(io_error)?;
+    // CCL Host.Url takes a display path; spaces and non-ASCII characters are literal.
+    #[cfg(windows)]
+    {
+        let native = absolute
+            .to_str()
+            .ok_or_else(|| OperationError::new("invalid_path", "Mailbox path must be Unicode"))?;
+        let path = native.replace('\\', "/");
+        let directory = path.trim_end_matches('/');
+        if let Some(share) = directory.strip_prefix("//?/UNC/") {
+            return Ok(format!("file://{share}/"));
+        }
+        if let Some(drive) = directory.strip_prefix("//?/") {
+            return Ok(format!("file:///{drive}/"));
+        }
+        if let Some(share) = directory.strip_prefix("//") {
+            return Ok(format!("file://{share}/"));
+        }
+        Ok(format!("file:///{directory}/"))
+    }
+    #[cfg(not(windows))]
+    Ok(format!(
+        "file://{}/",
+        absolute.to_string_lossy().trim_end_matches('/')
+    ))
 }
 
 fn edit_package(config: &Value) -> Result<Vec<u8>, OperationError> {
@@ -272,6 +296,28 @@ pub(crate) fn write_complete_file(path: &Path, bytes: &[u8]) -> Result<(), Opera
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_mailbox_uses_ccl_directory_urls() {
+        for (path, expected) in [
+            (
+                r"C:\MIDI Sessions\日本語 50%",
+                "file:///C:/MIDI Sessions/日本語 50%/",
+            ),
+            (
+                r"\\server\share\MIDI Sessions",
+                "file://server/share/MIDI Sessions/",
+            ),
+            (r"\\?\C:\mailbox", "file:///C:/mailbox/"),
+            (
+                r"\\?\UNC\server\share\mailbox",
+                "file://server/share/mailbox/",
+            ),
+        ] {
+            assert_eq!(file_url(Path::new(path)).unwrap(), expected);
+        }
+    }
 
     #[test]
     fn document_context_helper_is_identical_in_device_and_edit_task_package() {

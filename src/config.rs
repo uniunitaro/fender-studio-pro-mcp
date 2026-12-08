@@ -17,13 +17,13 @@ impl Config {
     pub fn data_dir(&self) -> PathBuf {
         self.data_dir
             .clone()
-            .unwrap_or_else(|| home().join("Library/Application Support/fender-studio-pro-mcp"))
+            .unwrap_or_else(|| app_support().join("fender-studio-pro-mcp"))
     }
 
     pub fn profile(&self) -> PathBuf {
         self.profile
             .clone()
-            .unwrap_or_else(|| home().join("Library/Application Support/Fender/Studio Pro 8"))
+            .unwrap_or_else(|| app_support().join("Fender/Studio Pro 8"))
     }
 
     pub fn mailbox(&self) -> PathBuf {
@@ -35,8 +35,22 @@ impl Config {
     }
 }
 
-fn home() -> PathBuf {
+#[cfg(windows)]
+fn app_support() -> PathBuf {
+    std::env::var_os("APPDATA")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| {
+            PathBuf::from(
+                std::env::var_os("USERPROFILE").expect("APPDATA or USERPROFILE is required"),
+            )
+            .join("AppData/Roaming")
+        })
+}
+
+#[cfg(not(windows))]
+fn app_support() -> PathBuf {
     std::env::var_os("HOME")
         .map(PathBuf::from)
         .unwrap_or_default()
+        .join("Library/Application Support")
 }
